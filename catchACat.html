@@ -757,10 +757,13 @@ function drawCat(x, y, s, c, opts = {}) {
   if (happy) {
     g.beginPath(); g.moveTo(-.2 * s, .34 * s); g.quadraticCurveTo(0, .62 * s, .2 * s, .34 * s); g.closePath(); g.fillStyle = '#E8577A'; g.fill(); g.stroke();
   } else if (c.pattern === 'strawberry') {
-    // a little zigzag, unimpressed mouth
-    g.beginPath(); g.moveTo(0, .28 * s); g.lineTo(0, .36 * s); g.moveTo(-.24 * s, .42 * s);
-    for (let k = 1; k <= 6; k++) g.lineTo((-.24 + k * .08) * s, (k % 2 ? .37 : .42) * s);
-    g.stroke();
+    // an open pink mouth with a little zigzag edge
+    g.beginPath(); g.moveTo(0, .28 * s); g.lineTo(0, .37 * s); g.stroke();
+    g.beginPath(); g.moveTo(-.24 * s, .4 * s);
+    for (let k = 1; k <= 6; k++) g.lineTo((-.24 + k * .08) * s, (k % 2 ? .36 : .4) * s);
+    g.quadraticCurveTo(.18 * s, .66 * s, 0, .66 * s); g.quadraticCurveTo(-.18 * s, .66 * s, -.24 * s, .4 * s); g.closePath();
+    g.fillStyle = '#FF8FB1'; g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(0, .57 * s, .1 * s, .06 * s, 0, 0, TAU); g.fillStyle = '#E8577A'; g.fill();
   } else {
     g.beginPath(); g.moveTo(0, .28 * s); g.quadraticCurveTo(-.04 * s, .42 * s, -.2 * s, .38 * s); g.moveTo(0, .28 * s); g.quadraticCurveTo(.04 * s, .42 * s, .2 * s, .38 * s); g.stroke();
   }
