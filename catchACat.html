@@ -167,6 +167,7 @@ const CATS = [
   { id: 'caracal',   name: 'Caracal',   fur: '#D9A86C', dark: '#2E2A33', light: '#FFF6E8', eye: '#E0A030', pattern: 'caracal' },
   { id: 'tuxedo',    name: 'Tuxedo',    fur: '#2B2730', dark: '#1A171E', light: '#FFFFFF', eye: '#7CD36A', pattern: 'tuxedo', whisk: '#FFFFFF' },
   { id: 'backroom',  name: 'Backroom',  fur: '#E9D68C', dark: '#B8A055', light: '#FFF8D8', eye: '#5DBB52', pattern: 'backroom', home: 'backrooms' },
+  { id: 'fraise',    name: 'Fraise',    fur: '#D9B48A', dark: '#8C5E3C', light: '#F2E2C8', eye: '#E0243A', pattern: 'strawberry', fixedEyes: true, nose: '#E0243A' },
   { id: 'etoile',    name: 'Étoile',    fur: '#CDB0F2', dark: '#9A6FD8', light: '#FFF1A8', eye: '#FF6FA8', pattern: 'stars', rare: true },
   { id: 'poisson',   name: 'Poisson',   fur: '#7CC8E8', dark: '#3B86C4', light: '#E6F7FF', eye: '#FF9F43', pattern: 'fish', rare: true },
   { id: 'soleil',    name: 'Soleil',    fur: '#FFD45A', dark: '#F28C28', light: '#FFF6D0', eye: '#E8577A', pattern: 'sun', rare: true },
@@ -713,7 +714,7 @@ function drawCat(x, y, s, c, opts = {}) {
     } else if (c.pattern === 'stars') {
       g.fillStyle = c.light;
       [[-.55, -.5, .16], [.5, -.6, .13], [.0, -.72, .1], [.75, -.1, .1], [-.8, -.05, .09]].forEach(([a, b, r]) => { star(a * s, b * s, r * s); g.fill(); });
-    } else if (c.mystery || ['backroom', 'alien', 'geo', 'math'].includes(c.pattern)) mysteryOverlay(c, s);
+    } else if (c.mystery || ['backroom', 'alien', 'geo', 'math', 'strawberry'].includes(c.pattern)) mysteryOverlay(c, s);
     // muzzle
     g.fillStyle = c.light;
     const mr = c.pattern === 'muzzle' || c.pattern === 'tuxedo' ? .38 : .3;
@@ -755,6 +756,11 @@ function drawCat(x, y, s, c, opts = {}) {
   g.lineWidth = s * .055; g.strokeStyle = INK;
   if (happy) {
     g.beginPath(); g.moveTo(-.2 * s, .34 * s); g.quadraticCurveTo(0, .62 * s, .2 * s, .34 * s); g.closePath(); g.fillStyle = '#E8577A'; g.fill(); g.stroke();
+  } else if (c.pattern === 'strawberry') {
+    // a little zigzag, unimpressed mouth
+    g.beginPath(); g.moveTo(0, .28 * s); g.lineTo(0, .36 * s); g.moveTo(-.24 * s, .42 * s);
+    for (let k = 1; k <= 6; k++) g.lineTo((-.24 + k * .08) * s, (k % 2 ? .37 : .42) * s);
+    g.stroke();
   } else {
     g.beginPath(); g.moveTo(0, .28 * s); g.quadraticCurveTo(-.04 * s, .42 * s, -.2 * s, .38 * s); g.moveTo(0, .28 * s); g.quadraticCurveTo(.04 * s, .42 * s, .2 * s, .38 * s); g.stroke();
   }
@@ -764,7 +770,7 @@ function drawCat(x, y, s, c, opts = {}) {
   for (const side of [-1, 1]) for (const k of [-1, 0, 1]) {
     g.beginPath(); g.moveTo(side * .48 * s, .3 * s + k * .07 * s); g.lineTo(side * wl * s, .24 * s + k * .17 * s); g.stroke();
   }
-  mysteryFront(c, s);
+  mysteryFront(c, s, blink || happy);
   if (hat) drawHat(hat, s);
   g.restore();
 }
@@ -818,6 +824,16 @@ function mysteryBehind(c, s) {
     }
   } else if (c.pattern === 'saturn') {
     saturnRing(s, false);
+  } else if (c.pattern === 'strawberry') {
+    // bunny-ear hat: two long floppy ears sticking out of the cap
+    for (const side of [-1, 1]) {
+      g.save(); g.translate(side * .38 * s, -1.15 * s); g.rotate(side * .25);
+      g.beginPath(); g.ellipse(0, -.1 * s, .24 * s, .58 * s, 0, 0, TAU); g.fillStyle = '#FFF4F6'; g.fill();
+      g.save(); g.clip(); g.fillStyle = '#E8443A'; g.fillRect(-.3 * s, -.75 * s, .6 * s, .22 * s); g.restore();
+      g.lineWidth = s * .06; g.strokeStyle = INK; g.stroke();
+      g.beginPath(); g.ellipse(0, .0 * s, .12 * s, .36 * s, 0, 0, TAU); g.fillStyle = '#FF9EB5'; g.fill();
+      g.restore();
+    }
   } else if (c.pattern === 'alien') {
     // two bendy antennae with glowing tips
     const glow = .6 + .4 * Math.sin(performance.now() / 250);
@@ -860,6 +876,12 @@ function mysteryOverlay(c, s) {
     [['+', -.6, -.55, '#E8577A', .36], ['×', .55, -.6, '#4FA3E0', .34], ['2', -.15, -.75, '#F28C28', .3], ['=', .2, -.45, '#9A6FD8', .3], ['3', -.85, -.1, '#5BA84A', .26], ['÷', .85, -.15, '#E8577A', .28], ['1', .0, -.42, '#4FA3E0', .22]].forEach(([ch, a, b, col, r]) => {
       g.fillStyle = col; g.font = `800 ${r * s}px "Baloo 2", system-ui, sans-serif`; g.fillText(ch, a * s, b * s);
     });
+  } else if (c.pattern === 'strawberry') {
+    // soft brown patches on beige fur
+    g.fillStyle = c.dark; g.globalAlpha = .55;
+    g.beginPath(); g.ellipse(.65 * s, .15 * s, .35 * s, .3 * s, .4, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(-.75 * s, .25 * s, .25 * s, .2 * s, -.3, 0, TAU); g.fill();
+    g.globalAlpha = 1;
   } else if (c.pattern === 'alien') {
     g.fillStyle = c.dark;
     [[-.7, -.45, .16], [.75, -.3, .12], [-.35, -.75, .09], [.45, -.72, .1], [-.85, .1, .08]].forEach(([a, b, r]) => { circle(a * s, b * s, r * s); g.fill(); });
@@ -877,7 +899,7 @@ function mysteryOverlay(c, s) {
     star(.85 * s, -.1 * s, .09 * s); g.fill(); star(-.85 * s, -.05 * s, .08 * s); g.fill();
   }
 }
-function mysteryFront(c, s) {
+function mysteryFront(c, s, eyesShut) {
   if (c.legend) {
     const t = performance.now() / 1000;
     for (let i = 0; i < 6; i++) { const a = t * 1.5 + i * TAU / 6; g.fillStyle = ['#FFD45A', '#FF5FB4', '#BDF4FF', '#39FF88', '#7B4DD8', '#FFFFFF'][i]; star(Math.cos(a) * 1.25 * s, -.2 * s + Math.sin(a) * 1.05 * s, .13 * s); g.fill(); g.lineWidth = s * .025; g.strokeStyle = INK; g.stroke(); }
@@ -887,6 +909,37 @@ function mysteryFront(c, s) {
     g.lineWidth = s * .17; g.strokeStyle = INK; g.stroke();
     g.lineWidth = s * .1; g.strokeStyle = '#FFD45A'; g.stroke();
   } else if (c.pattern === 'saturn') saturnRing(s, true);
+  else if (c.pattern === 'strawberry') {
+    // unimpressed half-closed eyelids
+    if (!eyesShut) for (const side of [-1, 1]) {
+      const ex = side * .42 * s, ey = -.12 * s;
+      g.save(); g.beginPath(); g.ellipse(ex, ey, .3 * s, .34 * s, 0, 0, TAU); g.clip();
+      g.fillStyle = c.fur; g.fillRect(ex - .35 * s, ey - .4 * s, .7 * s, .42 * s); g.restore();
+      g.beginPath(); g.moveTo(ex - .26 * s, ey + .02 * s); g.lineTo(ex + .26 * s, ey + .02 * s); g.lineWidth = s * .06; g.strokeStyle = INK; g.stroke();
+    }
+    // bunny hat cap: white with a pink band
+    g.beginPath(); g.moveTo(-1.0 * s, -.42 * s); g.quadraticCurveTo(-1.0 * s, -1.08 * s, 0, -1.1 * s); g.quadraticCurveTo(1.0 * s, -1.08 * s, 1.0 * s, -.42 * s);
+    g.quadraticCurveTo(0, -.62 * s, -1.0 * s, -.42 * s); g.closePath(); g.fillStyle = '#FFF4F6'; g.fill(); g.lineWidth = s * .06; g.strokeStyle = INK; g.stroke();
+    g.beginPath(); g.moveTo(-.98 * s, -.5 * s); g.quadraticCurveTo(0, -.72 * s, .98 * s, -.5 * s); g.lineWidth = s * .12; g.strokeStyle = '#FF9EB5'; g.stroke();
+    // the hat has its own little face: eyes, a red nose and a zigzag mouth, plus a strawberry
+    g.fillStyle = INK; circle(-.22 * s, -.92 * s, .05 * s); g.fill(); circle(.22 * s, -.92 * s, .05 * s); g.fill();
+    g.fillStyle = '#E8443A'; circle(0, -.84 * s, .05 * s); g.fill();
+    g.beginPath(); g.moveTo(-.18 * s, -.76 * s); for (let k = 1; k <= 6; k++) g.lineTo((-.18 + k * .06) * s, (k % 2 ? -.72 : -.76) * s);
+    g.lineWidth = s * .03; g.strokeStyle = INK; g.stroke();
+    g.beginPath(); g.moveTo(.5 * s, -.95 * s); g.quadraticCurveTo(.63 * s, -.6 * s, .76 * s, -.95 * s); g.closePath(); g.fillStyle = '#E8443A'; g.fill(); g.lineWidth = s * .03; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = '#FFE066'; [[.57, -.88], [.69, -.88], [.63, -.78]].forEach(([a, b]) => { circle(a * s, b * s, .015 * s); g.fill(); });
+    g.fillStyle = '#5DBB52'; poly([[.52, -.95], [.63, -1.03], [.74, -.95]], s); g.fill();
+    // strawberry outfit: a red collar dotted with seeds, a green leafy ruff and a ribbon with a little strawberry
+    g.beginPath(); g.moveTo(-.95 * s, .62 * s); g.quadraticCurveTo(0, 1.25 * s, .95 * s, .62 * s); g.lineTo(.8 * s, .95 * s); g.quadraticCurveTo(0, 1.4 * s, -.8 * s, .95 * s); g.closePath();
+    g.fillStyle = '#E8443A'; g.fill(); g.lineWidth = s * .05; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = '#FFE066'; [[-.6, .9], [-.3, 1.05], [.3, 1.05], [.6, .9], [0, 1.15], [-.45, 1.12], [.45, 1.12]].forEach(([a, b]) => { g.beginPath(); g.ellipse(a * s, b * s, .03 * s, .05 * s, 0, 0, TAU); g.fill(); });
+    g.fillStyle = '#5DBB52'; for (let k = -3; k <= 3; k++) { poly([[k * .27 - .13, .72 + Math.abs(k) * -.03], [k * .27, .9 - Math.abs(k) * .02], [k * .27 + .13, .72 + Math.abs(k) * -.03]], s); g.fill(); }
+    // ribbon bow and strawberry pendant
+    for (const side of [-1, 1]) { poly([[0, .92], [side * .28, .8], [side * .28, 1.06]], s); g.fillStyle = '#FF6FA8'; g.fill(); g.lineWidth = s * .04; g.stroke(); }
+    circle(0, .93 * s, .07 * s); g.fillStyle = '#FF6FA8'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-.12 * s, 1.08 * s); g.quadraticCurveTo(0, 1.38 * s, .12 * s, 1.08 * s); g.closePath(); g.fillStyle = '#E8443A'; g.fill(); g.stroke();
+    g.fillStyle = '#5DBB52'; poly([[-.1, 1.08], [0, 1.0], [.1, 1.08]], s); g.fill();
+  }
   else if (c.pattern === 'math') {
     // round glasses
     g.lineWidth = s * .06; g.strokeStyle = INK;
@@ -1687,7 +1740,7 @@ function spawn() {
   const type = pickCat();
   let trait = 'normal';
   if (mode === 'play' && !type.species && level !== LEVELS.minus) { const r = Math.random(); trait = r < .12 ? 'kitten' : r < .27 ? 'clever' : r < .42 ? 'shy' : 'normal'; }
-  sp.cat = { type, trait, eyes: rollEyes(), k: trait === 'kitten' ? .7 : 1, maxPop: trait === 'shy' ? .8 : 1, hopped: false,
+  sp.cat = { type, trait, eyes: type.fixedEyes ? null : rollEyes(), k: trait === 'kitten' ? .7 : 1, maxPop: trait === 'shy' ? .8 : 1, hopped: false,
     age: 0, dur: (mode === 'play' ? level.dur : 3) * (type.rare ? .8 : 1) * rnd(.9, 1.15), state: 'up', blinkAt: rnd(.6, 1.6), ct: 0, popAtCatch: 0 };
   if (mode === 'play') sfx.pop();
 }
