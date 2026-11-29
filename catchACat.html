@@ -180,6 +180,8 @@ const CATS = [
   { id: 'glace',      name: 'Glace',      fur: '#BFE6FA', dark: '#5FA8D8', light: '#FFFFFF', eye: '#3A7BD5', pattern: 'ice',     ear: '#9AD6F5', whisk: '#FFFFFF', rare: true, mystery: true },
   { id: 'saturne',    name: 'Saturne',    fur: '#F2C98A', dark: '#C98B4A', light: '#FFF2DA', eye: '#7A5AD8', pattern: 'saturn',  rare: true, mystery: true },
   { id: 'mysterieux', name: 'Mystérieux', fur: '#4A3A6B', dark: '#2A1F42', light: '#C9B2FF', eye: '#7CF0D0', pattern: 'mystery', nose: '#C9B2FF', whisk: '#C9B2FF', rare: true, mystery: true },
+  // the rarest cat of the game: rare colours, every effect and rare eyes, changing every second
+  { id: 'legende', name: 'Légende', fur: '#FFD45A', dark: '#C9A227', light: '#FFFFFF', eye: '#FFC93C', pattern: 'stars', rare: true, legend: true },
 ];
 const ANIMALS = [
   { id: 'chien',  name: 'Chien',  label: 'le chien',  species: 'dog',   fur: '#C68A4E', dark: '#7A4E26', light: '#F6E2C2', eye: '#2F2540' },
@@ -236,6 +238,24 @@ const RARE_EYES = [
   { id: 'etoile', name: 'les yeux étoile', col: '#FFC93C' },
   { id: 'feu', name: 'les yeux de feu' },
 ];
+// rare colours the legendary cat cycles through: [fur, dark, light]
+const LEGEND_COLORS = [
+  ['#FFD45A', '#C9A227', '#FFF6C8'], // or
+  ['#D9DEE8', '#8C94A8', '#FFFFFF'], // argent
+  ['#BDF4FF', '#5CC8E0', '#FFFFFF'], // diamant
+  ['#FF5FB4', '#C21F7A', '#FFE0F2'], // rose néon
+  ['#2ECC8F', '#14805A', '#D8FFF0'], // émeraude
+  ['#7B4DD8', '#3E1F8C', '#E6D8FF'], // violet cosmique
+  ['#E0115F', '#8C0A3A', '#FFD6E6'], // rubis
+  ['#2F5FD8', '#173A8C', '#D6E2FF'], // saphir
+  ['#CD7F32', '#7A4A1A', '#FFE6CC'], // bronze
+  ['#39FF88', '#12B85A', '#F0FFF6'], // vert fluo
+];
+function legendLook(c, opts) {
+  const sec = Math.floor(performance.now() / 1000), [fur, dark, light] = LEGEND_COLORS[sec % LEGEND_COLORS.length];
+  const re = RARE_EYES[sec % RARE_EYES.length];
+  return [Object.assign({}, c, { fur, dark, light }), Object.assign({}, opts, { fx: EFFECTS[sec % EFFECTS.length].id, eyes: { rare: re.id, col: re.col } })];
+}
 function rollEyes() {
   const r = Math.random();
   if (r < .06) { const e = RARE_EYES[Math.floor(Math.random() * RARE_EYES.length)]; return { rare: e.id, col: e.col }; }
@@ -637,6 +657,7 @@ function drawAnimal(x, y, s, c, opts) {
   g.restore();
 }
 function drawCat(x, y, s, c, opts = {}) {
+  if (c.legend && !opts.sil) [c, opts] = legendLook(c, opts);
   curEyes = opts.eyes || null;
   if (c.species) return drawAnimal(x, y, s, c, opts);
   const { blink = false, happy = false, sil = false, tilt = 0, wink = false, shy = false, hat = null } = opts;
@@ -857,6 +878,10 @@ function mysteryOverlay(c, s) {
   }
 }
 function mysteryFront(c, s) {
+  if (c.legend) {
+    const t = performance.now() / 1000;
+    for (let i = 0; i < 6; i++) { const a = t * 1.5 + i * TAU / 6; g.fillStyle = ['#FFD45A', '#FF5FB4', '#BDF4FF', '#39FF88', '#7B4DD8', '#FFFFFF'][i]; star(Math.cos(a) * 1.25 * s, -.2 * s + Math.sin(a) * 1.05 * s, .13 * s); g.fill(); g.lineWidth = s * .025; g.strokeStyle = INK; g.stroke(); }
+  }
   if (c.pattern === 'angel') {
     g.beginPath(); g.ellipse(0, -1.58 * s, .58 * s, .15 * s, 0, 0, TAU);
     g.lineWidth = s * .17; g.strokeStyle = INK; g.stroke();
@@ -1625,12 +1650,13 @@ const balls = [], parts = [];
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function pickCat() {
   const total = Object.values(save.counts).reduce((a, b) => a + b, 0);
+  if (total + score >= 20 && Math.random() < .007) return CATS.find(c => c.legend);
   if (total + score >= 8 && Math.random() < .04) {
     const myst = CATS.filter(c => c.mystery);
     return myst[Math.floor(Math.random() * myst.length)];
   }
   if (total + score >= 4 && Math.random() < .1) {
-    const rares = Math.random() < .3 ? RARE_ANIMALS : CATS.filter(c => c.rare && !c.species && !c.mystery);
+    const rares = Math.random() < .3 ? RARE_ANIMALS : CATS.filter(c => c.rare && !c.species && !c.mystery && !c.legend);
     return rares[Math.floor(Math.random() * rares.length)];
   }
   // hamsters love the backrooms
@@ -1703,7 +1729,8 @@ function resolve(b) {
       save.eyes[re.id] = (save.eyes[re.id] || 0) + 1; persist();
       setTimeout(() => { showToast(firstEyes ? `Nouveaux yeux rares : ${re.name} !` : `Encore ${re.name} !`, true); if (firstEyes) sfx.fanfare(); }, 1300);
     }
-    if (isNew && c.type.mystery) { showToast(`Incroyable ! Un chat mystérieux : ${c.type.name} !`, true); confetti(); sfx.fanfare(); }
+    if (c.type.legend) { showToast(isNew ? `INCROYABLE ! Tu as trouvé le chat légendaire !` : `Encore le chat légendaire !`, true); confetti(); ballRain(); sfx.fanfare(); }
+    else if (isNew && c.type.mystery) { showToast(`Incroyable ! Un chat mystérieux : ${c.type.name} !`, true); confetti(); sfx.fanfare(); }
     else if (isNew) showToast(c.type.species ? `Nouvel ami : ${c.type.label} !` : `Nouveau chat : ${c.type.name} !`, true);
     else if (c.trait === 'kitten') showToast(`Un chaton ! +2`, true);
     else if (c.trait === 'clever') showToast(`Bravo, ${c.type.name} le malin !`);
@@ -1787,8 +1814,8 @@ function render() {
       drawSpotFront(sp, clock);
       if (c.state === 'up' && pop > .85) drawPaws(sp.x, sp.top + .05 * sp.s, cs, c.type);
       if (c.type.rare && c.state === 'up' && pop > .5) {
-        const ms = c.type.mystery, nst = ms ? 5 : 3;
-        g.fillStyle = ms ? '#D9C6FF' : '#FFF1A8';
+        const ms = c.type.mystery, lg = c.type.legend, nst = lg ? 8 : ms ? 5 : 3;
+        g.fillStyle = lg ? `hsl(${(clock * 120) % 360},90%,70%)` : ms ? '#D9C6FF' : '#FFF1A8';
         for (let i = 0; i < nst; i++) { const a = clock * 2 + i * TAU / nst; star(sp.x + Math.cos(a) * sp.s * 1.6, hy - .3 * sp.s + Math.sin(a) * sp.s * .9, sp.s * .18); g.fill(); }
       }
     } else drawSpotFront(sp, clock);
@@ -1864,6 +1891,7 @@ function start(lv) {
   startMusic();
 }
 let collFrom = 'menu';
+const collTimers = [];
 function openCollection() {
   collFrom = mode === 'play' ? 'play' : 'menu';
   mode = 'collection'; menu.hidden = true; coll.hidden = false;
@@ -1874,6 +1902,7 @@ function openCollection() {
   section('Mes chats');
   CATS.forEach(c => {
     if (c.mystery && !CATS[CATS.indexOf(c) - 1].mystery) section('Mes chats mystérieux');
+    if (c.legend) section('Mon chat légendaire');
     if (c === ANIMALS[0]) section('Mes amis animaux');
     if (c === RARE_ANIMALS[0]) section('Mes amis rares');
     const n = save.counts[c.id] || 0; if (n) { if (c.species) foundA++; else found++; }
@@ -1881,10 +1910,10 @@ function openCollection() {
     if (n) { card.setAttribute('role', 'button'); card.tabIndex = 0; }
     const cnv = document.createElement('canvas'); const px = 220; cnv.width = px; cnv.height = px;
     const name = document.createElement('b'); name.textContent = n ? c.name : '???';
-    const cnt = document.createElement('span'); cnt.textContent = n ? `attrapé ${n} fois` : (c.mystery ? 'mystérieux' : c.rare ? 'très rare' : 'pas encore');
+    const cnt = document.createElement('span'); cnt.textContent = n ? `attrapé ${n} fois` : (c.legend ? 'légendaire' : c.mystery ? 'mystérieux' : c.rare ? 'très rare' : 'pas encore');
     card.append(cnv, name, cnt); grid.append(card);
     let fxBtn = null;
-    if (n) {
+    if (n && !c.legend) {
       fxBtn = document.createElement('button'); fxBtn.type = 'button'; fxBtn.className = 'fx-btn'; fxBtn.textContent = '✨';
       fxBtn.setAttribute('aria-label', `${c.name}, changer d'effet magique`); card.append(fxBtn);
     }
@@ -1896,6 +1925,7 @@ function openCollection() {
       if (!n) { cg.font = `800 ${px * .3}px "Baloo 2", system-ui, sans-serif`; cg.textAlign = 'center'; cg.fillStyle = '#8F98A8'; cg.fillText('?', px / 2, px * .76); }
     };
     paint();
+    if (c.legend && n) collTimers.push(setInterval(paint, 1000));
     if (n) card.setAttribute('aria-label', `${c.name}, changer de tenue`);
     if (fxBtn) fxBtn.addEventListener('click', e => {
       e.stopPropagation();
@@ -1937,6 +1967,7 @@ function openCollection() {
 }
 function swapCtx(ctx, fn) { const keep = g; g = ctx; try { fn(); } finally { g = keep; } }
 function closeCollection() {
+  collTimers.forEach(clearInterval); collTimers.length = 0;
   coll.hidden = true;
   if (collFrom === 'play') { mode = 'play'; } else { mode = 'menu'; menu.hidden = false; }
 }
