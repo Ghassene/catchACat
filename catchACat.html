@@ -78,6 +78,17 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
 .lvl-hyper { background: #6A3FB8; color: #fff; }
 .lvl-minus { background: #9ED8F5; }
 .lvl-hyper small { color: rgba(255,255,255,.9); }
+.timer-pick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font: 800 17px var(--body); }
+.chip { font: 800 16px var(--body); border: 3px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); padding: 5px 12px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.chip[aria-pressed="true"] { background: var(--sun); }
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.timer { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: var(--paper); border: 3px solid var(--ink);
+  border-radius: 999px; padding: 4px 14px 4px 8px; box-shadow: 0 4px 0 var(--ink); font-family: var(--display); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+.timer svg { width: 30px; height: 30px; flex: none; }
+.timer.hurry { background: #FF6B6B; color: #fff; animation: hurry .5s ease-in-out infinite alternate; }
+@keyframes hurry { to { background: #E0243A; box-shadow: 0 4px 0 var(--ink), 0 0 0 6px rgba(255, 107, 107, .35); } }
+@media (max-width: 720px) { .timer { top: 74px; left: max(12px, env(safe-area-inset-left, 0px)); transform: none; font-size: 24px; } .timer svg { width: 24px; height: 24px; } }
+.over-score { font-family: var(--display); font-size: 64px; line-height: 1; color: var(--coral); text-shadow: 3px 3px 0 var(--ink); }
 .link-btn { background: none; border: 0; font: 800 17px var(--body); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 6px; justify-self: center; }
 
 .grid-title { grid-column: 1 / -1; margin: 6px 0 0; font-family: var(--display); font-size: 22px; line-height: 1; text-align: left; }
@@ -123,6 +134,11 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
     </div>
   </div>
 
+  <div class="timer" id="timer" hidden aria-live="off">
+    <svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="17" r="11" fill="#fff" stroke="#2F2540" stroke-width="2.6"/><rect x="12" y="2" width="6" height="4" rx="1.5" fill="#2F2540"/><path d="M15 17V10" stroke="#FF6B6B" stroke-width="2.8" stroke-linecap="round"/></svg>
+    <span id="timer-text">1:00</span>
+  </div>
+
   <div id="toast" role="status"></div>
 
   <div class="sheet-wrap" id="menu">
@@ -137,7 +153,25 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
         <button class="big-btn lvl-mega" id="play-mega">Méga rapide<small>15 à 17 ans · chats fusées</small></button>
         <button class="big-btn lvl-hyper" id="play-hyper">Méga super rapide<small>18 à 21 ans · chats de l'espace</small></button>
       </div>
+      <div class="timer-pick" role="group" aria-label="Minuteur">
+        <span>⏱ Minuteur :</span>
+        <button class="chip" data-t="0">Sans</button>
+        <button class="chip" data-t="60">1 min</button>
+        <button class="chip" data-t="120">2 min</button>
+        <button class="chip" data-t="180">3 min</button>
+      </div>
       <button class="link-btn" id="menu-collection">Voir ma collection</button>
+    </div>
+  </div>
+
+  <div class="sheet-wrap" id="over" hidden>
+    <div class="sheet">
+      <h2>Temps écoulé !</h2>
+      <p id="over-text">Tu as attrapé</p>
+      <div class="over-score" id="over-score">0</div>
+      <p id="over-best"></p>
+      <button class="big-btn lvl-big" id="over-again">Rejouer</button>
+      <button class="link-btn" id="over-menu">Retour au menu</button>
     </div>
   </div>
 
@@ -279,6 +313,8 @@ try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw
 if (!save.hats) save.hats = {};
 if (!save.fx) save.fx = {};
 if (!save.eyes) save.eyes = {};
+if (!save.best) save.best = {};
+if (![0, 60, 120, 180].includes(save.timer)) save.timer = 0;
 function totalCaught() { return Object.values(save.counts).reduce((a, b) => a + b, 0); }
 function unlockedHats() { const t = totalCaught(); return HATS.filter(h => t >= h.at); }
 function unlockedFx() { const t = totalCaught(); return EFFECTS.filter(h => t >= h.at); }
@@ -363,6 +399,8 @@ const sfx = {
   miss: () => { tone(300, 0.14, 'sine', 0.16, 180); tone(200, 0.2, 'sine', 0.12, 120, 0.13); },
   catch: (p) => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.16, null, i * 0.07)); meow(0.3, p); },
   hop: () => tone(380, 0.16, 'sine', 0.1, 950),
+  tick: () => tone(880, 0.07, 'square', 0.05),
+  timeUp: () => [784, 659, 523, 392].forEach((f, i) => tone(f, 0.24, 'triangle', 0.14, null, i * 0.14)),
   fanfare: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'square', 0.07, null, 0.6 + i * 0.11)),
 };
 
@@ -1829,6 +1867,7 @@ function update(dt) {
       }
     }
   }
+  if (mode === 'play' && timeLeft > 0) tickTimer(dt);
   if (sceneChangeIn > 0) { sceneChangeIn -= dt; if (sceneChangeIn <= 0) changeScene((sceneIdx + 1) % SCENES.length); }
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i]; b.t += dt; b.spin += dt * 9;
@@ -1940,7 +1979,35 @@ function updateScore() {
   $('count').textContent = score;
   const el = $('score'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
 }
+/* ---------- minuteur (timed game) ---------- */
+let timeLeft = 0, levelId = 'small';
+const fmtTime = t => { const n = Math.ceil(t); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+function showTimer() {
+  const on = timeLeft > 0; $('timer').hidden = !on; if (!on) return;
+  $('timer-text').textContent = fmtTime(timeLeft); $('timer').classList.toggle('hurry', timeLeft <= 10);
+}
+function tickTimer(dt) {
+  const before = Math.ceil(timeLeft); timeLeft = Math.max(0, timeLeft - dt);
+  const now = Math.ceil(timeLeft);
+  if (now !== before) { showTimer(); if (now > 0 && now <= 5) sfx.tick(); }
+  if (timeLeft <= 0) timeUp();
+}
+function timeUp() {
+  mode = 'over'; stopMusic(); sfx.timeUp(); balls.length = 0; sceneChangeIn = 0;
+  hud.hidden = true; $('timer').hidden = true;
+  const key = `${levelId}-${save.timer}`, prev = save.best[key] || 0, rec = score > prev && score > 0;
+  if (rec) { save.best[key] = score; persist(); confetti(); }
+  const mins = save.timer / 60;
+  $('over-text').textContent = `Tu as attrapé en ${mins} minute${mins > 1 ? 's' : ''} :`;
+  $('over-score').textContent = `${score} chat${score > 1 ? 's' : ''}`;
+  $('over-best').textContent = rec ? (prev ? `Nouveau record ! L'ancien était ${prev}.` : 'Nouveau record !') : `Ton record : ${prev} chat${prev > 1 ? 's' : ''}.`;
+  $('over').hidden = false;
+}
+function syncTimerPick() { document.querySelectorAll('.timer-pick .chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === save.timer ? 'true' : 'false')); }
+document.querySelectorAll('.timer-pick .chip').forEach(b => b.addEventListener('click', () => { save.timer = +b.dataset.t; persist(); syncTimerPick(); }));
+syncTimerPick();
 function start(lv) {
+  levelId = lv; timeLeft = save.timer; $('over').hidden = true; showTimer();
   audio(); level = LEVELS[lv]; score = 0; thrown = false; hintT = 0; sceneChangeIn = 0; saidHop = false; updateScore();
   spots.forEach(s => s.cat = null); sceneIdx = 0; layout(); balls.length = 0; spawnIn = .5;
   mode = 'play'; menu.hidden = true; coll.hidden = true; hud.hidden = false;
@@ -2027,7 +2094,7 @@ function closeCollection() {
   coll.hidden = true;
   if (collFrom === 'play') { mode = 'play'; } else { mode = 'menu'; menu.hidden = false; }
 }
-function home() { stopMusic(); mode = 'menu'; hud.hidden = true; coll.hidden = true; menu.hidden = false; balls.length = 0; sceneChangeIn = 0; if (sceneIdx) { sceneIdx = 0; spots.forEach(s => s.cat = null); layout(); } }
+function home() { stopMusic(); mode = 'menu'; hud.hidden = true; $('over').hidden = true; $('timer').hidden = true; timeLeft = 0; coll.hidden = true; menu.hidden = false; balls.length = 0; sceneChangeIn = 0; if (sceneIdx) { sceneIdx = 0; spots.forEach(s => s.cat = null); layout(); } }
 
 $('play-minus').addEventListener('click', () => start('minus'));
 $('play-small').addEventListener('click', () => start('small'));
@@ -2036,6 +2103,8 @@ $('play-ultra').addEventListener('click', () => start('ultra'));
 $('play-mega').addEventListener('click', () => start('mega'));
 $('play-hyper').addEventListener('click', () => start('hyper'));
 $('menu-collection').addEventListener('click', openCollection);
+$('over-again').addEventListener('click', () => start(levelId));
+$('over-menu').addEventListener('click', home);
 $('btn-collection').addEventListener('click', openCollection);
 $('coll-close').addEventListener('click', closeCollection);
 $('btn-home').addEventListener('click', home);
@@ -2061,7 +2130,7 @@ document.addEventListener('dblclick', e => e.preventDefault());
 
 layout();
 requestAnimationFrame(frame);
-window.__attrape = { changeScene, get spots() { return spots; }, get score() { return score; },
+window.__attrape = { setTime: t => { timeLeft = t; }, setScore: n => { score = n; }, changeScene, get spots() { return spots; }, get score() { return score; },
   drawOn(ctx, fn) { swapCtx(ctx, () => fn({ drawCat, drawBall, CATS, star, circle })); } };
 })();
 </script>
