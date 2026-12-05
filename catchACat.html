@@ -104,6 +104,16 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
 .card.locked b { color: var(--muted); }
 .card { position: relative; }
 .fx-btn { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); background: #FFF4C2; font-size: 17px; line-height: 1; padding: 0; cursor: pointer; }
+.skin-btn { position: absolute; top: 4px; left: 4px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); background: #E3F4FF; font-size: 17px; line-height: 1; padding: 0; cursor: pointer; }
+.set-row { display: grid; gap: 6px; text-align: left; font-weight: 800; font-size: 17px; }
+.set-row label { display: flex; justify-content: space-between; gap: 8px; }
+.set-row output { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.set-row input[type=range] { width: 100%; accent-color: var(--coral); height: 28px; }
+.set-row small { font-weight: 700; color: var(--muted); font-size: 14px; }
+.set-group { border: 3px solid var(--ink); border-radius: 18px; padding: 10px 14px 12px; margin: 0; display: grid; gap: 6px; text-align: left; }
+.set-group legend { font-family: var(--display); font-size: 20px; padding: 0 6px; }
+.set-group label { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; cursor: pointer; min-height: 34px; }
+.set-group input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--coral); flex: none; }
 .progress { font-weight: 800; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .score.bump b { animation: none; } #toast { transition: opacity .2s; } }
 </style>
@@ -127,6 +137,9 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
       </button>
       <button class="icon-btn" id="btn-sound" aria-label="Couper le son">
         <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h4l6-5v16l-6-5H4z" fill="currentColor"/><path id="wave" d="M18 10c1.5 1.2 1.5 6.8 0 8M21.5 7c3 2.6 3 11.4 0 14"/><path id="mute" d="M18 10l7 8M25 10l-7 8" hidden/></svg>
+      </button>
+      <button class="icon-btn" id="btn-settings" aria-label="Réglages">
+        <svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2h4l.7 3.2 2 .9 2.8-1.8 2.8 2.8-1.8 2.8.9 2L26.6 12v4l-3.2.7-.9 2 1.8 2.8-2.8 2.8-2.8-1.8-2 .9L16 26.6h-4l-.7-3.2-2-.9-2.8 1.8-2.8-2.8 1.8-2.8-.9-2L1.4 16v-4l3.2-.7.9-2-1.8-2.8 2.8-2.8 2.8 1.8 2-.9zM14 9.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg>
       </button>
       <button class="icon-btn" id="btn-home" aria-label="Retour au menu">
         <svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M14 4 3 13h3.5v10h6v-6h3v6h6V13H25z"/></svg>
@@ -161,6 +174,7 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
         <button class="chip" data-t="180">3 min</button>
       </div>
       <button class="link-btn" id="menu-collection">Voir ma collection</button>
+      <button class="link-btn" id="menu-settings">⚙️ Réglages</button>
     </div>
   </div>
 
@@ -172,6 +186,27 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
       <p id="over-best"></p>
       <button class="big-btn lvl-big" id="over-again">Rejouer</button>
       <button class="link-btn" id="over-menu">Retour au menu</button>
+    </div>
+  </div>
+
+  <div class="sheet-wrap" id="settings" hidden>
+    <div class="sheet">
+      <h2>Réglages</h2>
+      <div class="set-row"><label for="set-sfx">🔊 Son des bruitages <output id="out-sfx"></output></label><input type="range" id="set-sfx" min="0" max="100" step="5"></div>
+      <div class="set-row"><label for="set-music">🎵 Son de la musique <output id="out-music"></output></label><input type="range" id="set-music" min="0" max="100" step="5"></div>
+      <div class="set-row"><label for="set-quality">🖼️ Qualité de l'image <output id="out-quality"></output></label><input type="range" id="set-quality" min="250" max="2500" step="250">
+        <small>250 = image floue mais rapide, 2500 = image très nette.</small></div>
+      <fieldset class="set-group">
+        <legend>Ce que je veux enlever</legend>
+        <label><input type="checkbox" data-off="confetti"> Les confettis</label>
+        <label><input type="checkbox" data-off="rain"> La pluie de balles</label>
+        <label><input type="checkbox" data-off="fx"> Les effets magiques</label>
+        <label><input type="checkbox" data-off="hats"> Les chapeaux et costumes</label>
+        <label><input type="checkbox" data-off="animals"> Les animaux (que des chats)</label>
+        <label><input type="checkbox" data-off="hint"> La main « Touche le chat ! »</label>
+        <label><input type="checkbox" data-off="toasts"> Les messages</label>
+      </fieldset>
+      <button class="big-btn lvl-big" id="set-close">Retour</button>
     </div>
   </div>
 
@@ -314,6 +349,35 @@ if (!save.hats) save.hats = {};
 if (!save.fx) save.fx = {};
 if (!save.eyes) save.eyes = {};
 if (!save.best) save.best = {};
+if (!save.fur) save.fur = {};
+if (!save.off) save.off = {};
+if (typeof save.vol !== 'number') save.vol = 100;
+if (typeof save.mvol !== 'number') save.mvol = 100;
+if (typeof save.quality !== 'number') save.quality = 2500;
+const off = k => !!save.off[k];
+// fur colours a player can give to any cat
+const FURS = [
+  { name: 'blanc', fur: '#FBF7F0', dark: '#C9BBA8', light: '#FFFFFF' },
+  { name: 'crème', fur: '#F3DDB3', dark: '#C9A26A', light: '#FFF3DC' },
+  { name: 'beige', fur: '#D9B48A', dark: '#8C5E3C', light: '#F2E2C8' },
+  { name: 'roux', fur: '#F29A4A', dark: '#C0602A', light: '#FFE0B8' },
+  { name: 'marron', fur: '#8A5A3B', dark: '#5A3622', light: '#D8B89A' },
+  { name: 'gris', fur: '#9AA3AE', dark: '#5F6873', light: '#E3E7EC' },
+  { name: 'noir', fur: '#3A3540', dark: '#1E1A22', light: '#8A8494' },
+  { name: 'bleu', fur: '#7FB3E8', dark: '#3E6FA8', light: '#D6EAFF' },
+  { name: 'rose', fur: '#F6A6C8', dark: '#C9628F', light: '#FFE1EE' },
+  { name: 'violet', fur: '#B490E0', dark: '#6E4BA8', light: '#EBDDFF' },
+  { name: 'vert', fur: '#8FD3A8', dark: '#3F8F5E', light: '#DDF6E5' },
+  { name: 'doré', fur: '#F2C94C', dark: '#B8891E', light: '#FFF0B8' },
+];
+const skinCache = {};
+function look(t) {
+  const i = save.fur[t.id]; if (i == null || t.legend || !FURS[i]) return t;
+  const k = t.id + ':' + i;
+  return skinCache[k] || (skinCache[k] = Object.assign({}, t, { fur: FURS[i].fur, dark: FURS[i].dark, light: FURS[i].light }));
+}
+const hatOf = id => off('hats') ? null : save.hats[id];
+const fxOf = id => off('fx') ? null : save.fx[id];
 if (![0, 60, 120, 180].includes(save.timer)) save.timer = 0;
 function totalCaught() { return Object.values(save.counts).reduce((a, b) => a + b, 0); }
 function unlockedHats() { const t = totalCaught(); return HATS.filter(h => t >= h.at); }
@@ -321,20 +385,21 @@ function unlockedFx() { const t = totalCaught(); return EFFECTS.filter(h => t >=
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 
 /* ---------- sound (synthesised, starts after a tap) ---------- */
-let ac = null, muted = false;
+let ac = null, muted = false, sfxBus = null, musicBus = null;
+function syncVolume() { if (sfxBus) sfxBus.gain.value = save.vol / 100; if (musicBus) musicBus.gain.value = save.mvol / 100; }
 function audio() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); sfxBus = ac.createGain(); musicBus = ac.createGain(); sfxBus.connect(ac.destination); musicBus.connect(ac.destination); syncVolume(); } catch (e) { ac = null; } }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   return ac;
 }
-function tone(freq, dur, type = 'sine', vol = 0.2, slideTo = null, delay = 0) {
+function tone(freq, dur, type = 'sine', vol = 0.2, slideTo = null, delay = 0, bus = null) {
   const a = audio(); if (!a || muted) return;
   const t0 = a.currentTime + delay;
   const o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  o.connect(g).connect(bus || sfxBus); o.start(t0); o.stop(t0 + dur + 0.05);
 }
 function meow(delay = 0, pitch = 1) {
   const a = audio(); if (!a || muted) return;
@@ -344,7 +409,7 @@ function meow(delay = 0, pitch = 1) {
   f.frequency.setValueAtTime(900, t0); f.frequency.linearRampToValueAtTime(1900, t0 + 0.16); f.frequency.linearRampToValueAtTime(700, t0 + 0.5);
   o.frequency.setValueAtTime(520 * pitch, t0); o.frequency.linearRampToValueAtTime(780 * pitch, t0 + 0.13); o.frequency.linearRampToValueAtTime(460 * pitch, t0 + 0.5);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
-  o.connect(f).connect(g).connect(a.destination); o.start(t0); o.stop(t0 + 0.6);
+  o.connect(f).connect(g).connect(sfxBus); o.start(t0); o.stop(t0 + 0.6);
 }
 /* background music: a gentle looping tune, scheduled ahead on the audio clock */
 const TUNE = [[72, 1], [76, 1], [79, 2], [76, 1], [72, 1], [74, 2], [71, 1], [74, 1], [77, 2], [74, 1], [71, 1], [72, 2],
@@ -381,8 +446,8 @@ function musicTick() {
   const sg = song(), beat = sg.beat;
   while (nextNote < a.currentTime + .4) {
     const [n, d] = sg.tune[noteIdx % sg.tune.length], delay = Math.max(0, nextNote - a.currentTime);
-    if (n) tone(midi(n), d * beat * .95, sg.wave, sg.vol, null, delay);
-    for (let i = 0; i < d; i++) { if ((beatCount + i) % 4 === 0) tone(midi(sg.bass[Math.floor((beatCount + i) / 4) % sg.bass.length]), beat * 3.6, 'sine', .06, null, delay + i * beat); }
+    if (n) tone(midi(n), d * beat * .95, sg.wave, sg.vol, null, delay, musicBus);
+    for (let i = 0; i < d; i++) { if ((beatCount + i) % 4 === 0) tone(midi(sg.bass[Math.floor((beatCount + i) / 4) % sg.bass.length]), beat * 3.6, 'sine', .06, null, delay + i * beat, musicBus); }
     beatCount += d; nextNote += d * beat; noteIdx++;
   }
 }
@@ -426,7 +491,7 @@ const clouds = [{ x: .1, y: .1, k: 1 }, { x: .55, y: .06, k: .8 }, { x: .85, y: 
 
 function layout() {
   const r = cv.getBoundingClientRect();
-  W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  W = r.width; H = r.height; DPR = Math.max(.2, Math.min(window.devicePixelRatio || 1, 2.5, save.quality / Math.max(W, H, 1)));
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   S = Math.max(18, Math.min(W * 0.085, H * 0.072));
   const old = spots;
@@ -1750,12 +1815,12 @@ function pickCat() {
     return myst[Math.floor(Math.random() * myst.length)];
   }
   if (total + score >= 4 && Math.random() < .1) {
-    const rares = Math.random() < .3 ? RARE_ANIMALS : CATS.filter(c => c.rare && !c.species && !c.mystery && !c.legend);
+    const rares = Math.random() < .3 && !off('animals') ? RARE_ANIMALS : CATS.filter(c => c.rare && !c.species && !c.mystery && !c.legend);
     return rares[Math.floor(Math.random() * rares.length)];
   }
   // hamsters love the backrooms
-  if (SCENES[sceneIdx].id === 'backrooms' && Math.random() < .35) return ANIMALS.find(a => a.species === 'hamster');
-  if (Math.random() < .22) return ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+  if (!off('animals') && SCENES[sceneIdx].id === 'backrooms' && Math.random() < .35) return ANIMALS.find(a => a.species === 'hamster');
+  if (!off('animals') && Math.random() < .22) return ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
   // a cat with a home (like the backroom cat) only shows up in its own place, and often there
   const here = SCENES[sceneIdx].id, homeCats = CATS.filter(c => c.home === here);
   if (homeCats.length && Math.random() < .3) return homeCats[Math.floor(Math.random() * homeCats.length)];
@@ -1839,9 +1904,11 @@ function resolve(b) {
 
 // a shower of bouncing balls to celebrate a new scene
 function ballRain() {
+  if (off('rain')) return;
   for (let i = 0; i < 22; i++) parts.push({ kind: 'ball', x: rnd(0, W), y: rnd(-H * .5, -S), vx: rnd(-60, 60), vy: rnd(60, 200), life: rnd(4.5, 5.5), r: S * rnd(.35, .6), rot: rnd(0, TAU), floor: H * rnd(.86, .96) });
 }
 function confetti() {
+  if (off('confetti')) return;
   const cols = ['#FF6B6B', '#FFC93C', '#6CC24A', '#4FA3E0', '#CDB0F2', '#FF8FB1'];
   for (let i = 0; i < 70; i++) parts.push({ kind: 'conf', x: rnd(0, W), y: rnd(-H * .2, 0), vx: rnd(-40, 40), vy: rnd(60, 200), life: 3, r: S * rnd(.12, .2), col: cols[i % cols.length], rot: rnd(0, TAU), vr: rnd(-6, 6) });
 }
@@ -1900,10 +1967,10 @@ function render() {
       g.save(); g.beginPath(); g.rect(sp.x - 3 * sp.s, sp.top - 4 * sp.s, 6 * sp.s, 4 * sp.s + 2.2 * sp.s); g.clip();
       if (c.state === 'caught') {
         const k = 1 - ease(c.ct / .55);
-        if (k > .02) drawCat(sp.x, hy, cs * k, c.type, { happy: true, tilt: c.ct * 6, hat: save.hats[c.type.id], fx: save.fx[c.type.id], eyes: c.eyes });
+        if (k > .02) drawCat(sp.x, hy, cs * k, look(c.type), { happy: true, tilt: c.ct * 6, hat: hatOf(c.type.id), fx: fxOf(c.type.id), eyes: c.eyes });
       } else {
         const blink = (c.age % 2.4) > c.blinkAt && (c.age % 2.4) < c.blinkAt + .14;
-        drawCat(sp.x, hy + Math.sin(c.age * 5) * sp.s * .04, cs, c.type, { blink, wink: c.trait === 'clever', shy: c.trait === 'shy', hat: save.hats[c.type.id], fx: save.fx[c.type.id], eyes: c.eyes, tilt: Math.sin(c.age * 2.2) * .08 });
+        drawCat(sp.x, hy + Math.sin(c.age * 5) * sp.s * .04, cs, look(c.type), { blink, wink: c.trait === 'clever', shy: c.trait === 'shy', hat: hatOf(c.type.id), fx: fxOf(c.type.id), eyes: c.eyes, tilt: Math.sin(c.age * 2.2) * .08 });
       }
       g.restore();
       drawSpotFront(sp, clock);
@@ -1919,7 +1986,7 @@ function render() {
   if (mode === 'play') {
     const h = ballHome();
     drawBall(h.x, h.y + Math.sin(clock * 4) * S * .06, S * .62);
-    if (!thrown && hintT > 1.2) {
+    if (!thrown && hintT > 1.2 && !off('hint')) {
       const target = spots.find(s => s.cat && s.cat.state === 'up' && popOf(s.cat) > .9);
       if (target) {
         const tx = target.x + target.s * .9, ty = headY(target, 1, target.cat.k) + target.s * .6 + Math.sin(clock * 6) * target.s * .15;
@@ -1972,6 +2039,7 @@ const $ = id => document.getElementById(id);
 const hud = $('hud'), menu = $('menu'), coll = $('collection'), toastEl = $('toast');
 let toastTimer = 0;
 function showToast(text, special = false) {
+  if (off('toasts')) return;
   toastEl.textContent = text; toastEl.classList.toggle('new', special); toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500);
 }
@@ -2040,16 +2108,28 @@ function openCollection() {
       fxBtn = document.createElement('button'); fxBtn.type = 'button'; fxBtn.className = 'fx-btn'; fxBtn.textContent = '✨';
       fxBtn.setAttribute('aria-label', `${c.name}, changer d'effet magique`); card.append(fxBtn);
     }
+    let skinBtn = null;
+    if (n && !c.legend) {
+      skinBtn = document.createElement('button'); skinBtn.type = 'button'; skinBtn.className = 'skin-btn'; skinBtn.textContent = '🎨';
+      skinBtn.setAttribute('aria-label', `${c.name}, changer la couleur du pelage`); card.append(skinBtn);
+    }
     const cg = cnv.getContext('2d');
     const paint = () => {
       cg.clearRect(0, 0, px, px);
       // draw with the shared helpers onto this small canvas
-      swapCtx(cg, () => drawCat(px / 2, px * .56, px * .25, n ? c : { fur: '#D3D8E2', pattern: 'plain', species: c.species }, { sil: !n, happy: !!n, hat: n ? save.hats[c.id] : null, fx: n ? save.fx[c.id] : null }));
+      swapCtx(cg, () => drawCat(px / 2, px * .56, px * .25, n ? look(c) : { fur: '#D3D8E2', pattern: 'plain', species: c.species }, { sil: !n, happy: !!n, hat: n ? save.hats[c.id] : null, fx: n ? save.fx[c.id] : null }));
       if (!n) { cg.font = `800 ${px * .3}px "Baloo 2", system-ui, sans-serif`; cg.textAlign = 'center'; cg.fillStyle = '#8F98A8'; cg.fillText('?', px / 2, px * .76); }
     };
     paint();
     if (c.legend && n) collTimers.push(setInterval(paint, 1000));
     if (n) card.setAttribute('aria-label', `${c.name}, changer de tenue`);
+    if (skinBtn) skinBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const cur = save.fur[c.id], nx = cur == null ? 0 : cur + 1;
+      if (nx >= FURS.length) { delete save.fur[c.id]; showToast(`${c.name} a retrouvé sa couleur !`); }
+      else { save.fur[c.id] = nx; showToast(`Pelage ${FURS[nx].name}`); }
+      persist(); paint(); sfx.pop();
+    });
     if (fxBtn) fxBtn.addEventListener('click', e => {
       e.stopPropagation();
       const opts = [null, ...unlockedFx().map(h => h.id)];
@@ -2103,6 +2183,31 @@ $('play-ultra').addEventListener('click', () => start('ultra'));
 $('play-mega').addEventListener('click', () => start('mega'));
 $('play-hyper').addEventListener('click', () => start('hyper'));
 $('menu-collection').addEventListener('click', openCollection);
+let setFrom = 'menu';
+function syncSettings() {
+  $('set-sfx').value = save.vol; $('out-sfx').textContent = save.vol + ' %';
+  $('set-music').value = save.mvol; $('out-music').textContent = save.mvol + ' %';
+  $('set-quality').value = save.quality; $('out-quality').textContent = save.quality;
+  document.querySelectorAll('#settings [data-off]').forEach(b => { b.checked = off(b.dataset.off); });
+}
+function openSettings() {
+  setFrom = mode === 'play' ? 'play' : 'menu';
+  mode = 'settings'; menu.hidden = true; $('settings').hidden = false; syncSettings();
+}
+function closeSettings() {
+  $('settings').hidden = true;
+  if (setFrom === 'play') mode = 'play'; else { mode = 'menu'; menu.hidden = false; }
+}
+$('set-sfx').addEventListener('input', e => { save.vol = +e.target.value; syncVolume(); syncSettings(); persist(); });
+$('set-sfx').addEventListener('change', () => sfx.catch(1));
+$('set-music').addEventListener('input', e => { save.mvol = +e.target.value; syncVolume(); syncSettings(); persist(); });
+$('set-quality').addEventListener('input', e => { save.quality = +e.target.value; syncSettings(); persist(); layout(); });
+document.querySelectorAll('#settings [data-off]').forEach(b => b.addEventListener('change', () => {
+  if (b.checked) save.off[b.dataset.off] = true; else delete save.off[b.dataset.off]; persist();
+}));
+$('menu-settings').addEventListener('click', openSettings);
+$('btn-settings').addEventListener('click', openSettings);
+$('set-close').addEventListener('click', closeSettings);
 $('over-again').addEventListener('click', () => start(levelId));
 $('over-menu').addEventListener('click', home);
 $('btn-collection').addEventListener('click', openCollection);
