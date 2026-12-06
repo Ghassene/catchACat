@@ -198,6 +198,10 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
       <div class="set-row"><label for="set-quality">🖼️ Qualité de l'image <output id="out-quality"></output></label><input type="range" id="set-quality" min="250" max="2500" step="250">
         <small>250 = image floue mais rapide, 2500 = image très nette.</small></div>
       <fieldset class="set-group">
+        <legend>À activer</legend>
+        <label><input type="checkbox" id="set-bubbles"> 💬 Bulles de texte : comprendre ce que disent les chats et les animaux</label>
+      </fieldset>
+      <fieldset class="set-group">
         <legend>Événement</legend>
         <label><input type="radio" name="event" value=""> Aucun</label>
         <label><input type="radio" name="event" value="fire"> 🔥 Boules de feu</label>
@@ -386,6 +390,38 @@ function look(t) {
   const i = save.fur[t.id]; if (i == null || t.legend || !FURS[i]) return t;
   const k = t.id + ':' + i;
   return skinCache[k] || (skinCache[k] = Object.assign({}, t, { fur: FURS[i].fur, dark: FURS[i].dark, light: FURS[i].light }));
+}
+// what cats and animals say, with the French translation in the bubble
+const SOUNDS = { dog: 'Ouaf', horse: 'Hiii', owl: 'Hou hou', fox: 'Yip', rabbit: 'Snif snif', mole: 'Grrr', meerkat: 'Tchip', squirrel: 'Tchik', hamster: 'Couic' };
+const SAY = {
+  normal: ['Coucou !', 'Tu me vois ?', 'Je suis là !', 'On joue ?', 'Lance la balle !', "J'adore cette cachette !"],
+  shy: ['Ne me regarde pas…', 'Je suis timide…', 'Chut, je me cache…'],
+  clever: ['Tu ne m\'auras pas !', 'Trop lent !', 'Hop, je change de place !'],
+  kitten: ['Je suis tout petit !', 'Maman ?', 'Je veux jouer !'],
+  rare: ['Je suis très rare !', 'Tu as de la chance de me voir !'],
+  mystery: ['Qui suis-je ?', 'Je viens de très loin…'],
+  legend: ['Je suis LÉGENDAIRE !', 'Attrape-moi si tu peux !'],
+  caught: ['Tu m\'as eu !', 'Bravo !', 'Bien joué !', 'Ouille, la balle !', 'Encore !'],
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function sayFor(c, caught) {
+  const t = c.type, list = caught ? SAY.caught : t.legend ? SAY.legend : t.mystery ? SAY.mystery : t.rare ? SAY.rare : SAY[c.trait] || SAY.normal;
+  return { snd: t.species ? SOUNDS[t.species] || 'Hé' : 'Miaou', txt: pick(list) };
+}
+function drawBubble(x, headTop, s, b) {
+  const fs = Math.max(13, Math.min(22, S * .36));
+  g.font = `800 ${fs}px "Nunito", system-ui, sans-serif`;
+  const l1 = `${b.snd} !`, l2 = `« ${b.txt} »`;
+  const w = Math.max(g.measureText(l1).width, g.measureText(l2).width) + fs * 1.2, h = fs * 2.7;
+  const bx = Math.min(Math.max(x - w / 2, 6), W - w - 6), by = Math.max(headTop - h - fs * .9, 70);
+  const tipX = Math.min(Math.max(x, bx + fs), bx + w - fs);
+  g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round';
+  g.beginPath(); g.roundRect ? g.roundRect(bx, by, w, h, fs * .7) : g.rect(bx, by, w, h); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(tipX - fs * .45, by + h - 1.5); g.lineTo(tipX, by + h + fs * .7); g.lineTo(tipX + fs * .45, by + h - 1.5); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.fillRect(tipX - fs * .43, by + h - 3, fs * .86, 4);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#E05A9A'; g.fillText(l1, bx + w / 2, by + h * .32);
+  g.fillStyle = INK; g.fillText(l2, bx + w / 2, by + h * .7);
 }
 const hatOf = id => off('hats') ? null : (save.hats[id] || (save.event === 'party' ? 'fete' : null));
 const fxOf = id => off('fx') ? null : save.fx[id];
@@ -1859,6 +1895,7 @@ function spawn() {
   if (mode === 'play' && !type.species && level !== LEVELS.minus) { const r = Math.random(); trait = r < .12 ? 'kitten' : r < .27 ? 'clever' : r < .42 ? 'shy' : 'normal'; }
   sp.cat = { type, trait, eyes: type.fixedEyes ? null : rollEyes(), k: trait === 'kitten' ? .7 : 1, maxPop: trait === 'shy' ? .8 : 1, hopped: false,
     age: 0, dur: (mode === 'play' ? level.dur : 3) * (type.rare ? .8 : 1) * rnd(.9, 1.15), state: 'up', blinkAt: rnd(.6, 1.6), ct: 0, popAtCatch: 0 };
+  sp.cat.say = sayFor(sp.cat, false);
   if (mode === 'play') sfx.pop();
 }
 
@@ -1894,6 +1931,7 @@ function resolve(b) {
     eventBurst(b.tx, b.ty);
     for (let i = 0; i < 9; i++) parts.push({ kind: 'heart', x: b.tx + rnd(-1, 1) * best.s, y: b.ty, vx: rnd(-40, 40), vy: rnd(-160, -90), life: 1.2, r: best.s * rnd(.18, .3), col: ['#FF6FA8', '#FF8FB1', '#E8577A'][i % 3] });
     for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), sp = rnd(120, 260); parts.push({ kind: 'star', x: b.tx, y: b.ty, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .7, r: best.s * rnd(.12, .22), col: '#FFC93C' }); }
+    c.say = sayFor(c, true);
     sfx.catch(c.type.id === 'nuage' ? 1.15 : c.type.id === 'reglisse' ? .85 : 1);
     if (c.eyes && c.eyes.rare) {
       const re = RARE_EYES.find(e => e.id === c.eyes.rare), firstEyes = !save.eyes[re.id];
@@ -2013,6 +2051,13 @@ function render() {
         for (let i = 0; i < nst; i++) { const a = clock * 2 + i * TAU / nst; star(sp.x + Math.cos(a) * sp.s * 1.6, hy - .3 * sp.s + Math.sin(a) * sp.s * .9, sp.s * .18); g.fill(); }
       }
     } else drawSpotFront(sp, clock);
+  }
+  // speech bubbles (option in Réglages)
+  if (save.bubbles && mode === 'play') for (const sp of spots) {
+    const c = sp.cat; if (!c || !c.say) continue;
+    const pop = popOf(c); if (c.state === 'up' && pop < .7) continue;
+    if (c.state === 'caught' && c.ct > .7) continue;
+    drawBubble(sp.x, headY(sp, c.state === 'caught' ? c.popAtCatch : pop, c.k) - 1.25 * sp.s * c.k, sp.s, c.say);
   }
   // waiting ball + hint
   if (mode === 'play') {
@@ -2239,6 +2284,7 @@ function syncSettings() {
   $('set-quality').value = save.quality; $('out-quality').textContent = save.quality;
   document.querySelectorAll('#settings [data-off]').forEach(b => { b.checked = off(b.dataset.off); });
   document.querySelectorAll('#settings [name=event]').forEach(b => { b.checked = b.value === save.event; });
+  $('set-bubbles').checked = !!save.bubbles;
 }
 function openSettings() {
   setFrom = mode === 'play' ? 'play' : 'menu';
@@ -2256,6 +2302,7 @@ document.querySelectorAll('#settings [data-off]').forEach(b => b.addEventListene
   if (b.checked) save.off[b.dataset.off] = true; else delete save.off[b.dataset.off]; persist();
 }));
 document.querySelectorAll('#settings [name=event]').forEach(b => b.addEventListener('change', () => { if (b.checked) { save.event = b.value; persist(); sfx.pop(); } }));
+$('set-bubbles').addEventListener('change', e => { save.bubbles = e.target.checked; persist(); sfx.pop(); });
 $('menu-settings').addEventListener('click', openSettings);
 $('btn-settings').addEventListener('click', openSettings);
 $('set-close').addEventListener('click', closeSettings);
