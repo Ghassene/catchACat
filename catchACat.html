@@ -114,6 +114,7 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
 .set-group legend { font-family: var(--display); font-size: 20px; padding: 0 6px; }
 .set-group label { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; cursor: pointer; min-height: 34px; }
 .set-group input[type=radio] { width: 24px; height: 24px; accent-color: var(--coral); flex: none; margin: 0; }
+#set-mymsg { font: 700 18px var(--body); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; width: 100%; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; }
 .set-group input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--coral); flex: none; }
 .progress { font-weight: 800; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .score.bump b { animation: none; } #toast { transition: opacity .2s; } }
@@ -200,6 +201,8 @@ button:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
       <fieldset class="set-group">
         <legend>À activer</legend>
         <label><input type="checkbox" id="set-bubbles"> 💬 Bulles de texte : comprendre ce que disent les chats et les animaux</label>
+        <div class="set-row"><label for="set-mymsg">✏️ Mon message (les chats le diront souvent)</label>
+          <input type="text" id="set-mymsg" maxlength="40" placeholder="Écris ce que tu veux…" autocomplete="off"></div>
       </fieldset>
       <fieldset class="set-group">
         <legend>Météo</legend>
@@ -425,7 +428,8 @@ const SAY = {
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function sayFor(c, caught) {
   const t = c.type, list = caught ? SAY.caught : t.legend ? SAY.legend : t.mystery ? SAY.mystery : t.rare ? SAY.rare : SAY[c.trait] || SAY.normal;
-  return { snd: t.species ? SOUNDS[t.species] || 'Hé' : 'Miaou', txt: pick(list) };
+  const mine = (save.mymsg || '').trim();
+  return { snd: t.species ? SOUNDS[t.species] || 'Hé' : 'Miaou', txt: mine && Math.random() < .5 ? mine : pick(list) };
 }
 function drawBubble(x, headTop, s, b) {
   const fs = Math.max(13, Math.min(22, S * .36));
@@ -2373,7 +2377,7 @@ function syncSettings() {
   $('set-quality').value = save.quality; $('out-quality').textContent = save.quality;
   document.querySelectorAll('#settings [data-off]').forEach(b => { b.checked = off(b.dataset.off); });
   document.querySelectorAll('#settings [name=event]').forEach(b => { b.checked = b.value === save.event; });
-  $('set-bubbles').checked = !!save.bubbles;
+  $('set-bubbles').checked = !!save.bubbles; $('set-mymsg').value = save.mymsg || '';
   document.querySelectorAll('#settings [name=weather]').forEach(b => { b.checked = b.value === save.weather; });
   document.querySelectorAll('#settings [name=daytime]').forEach(b => { b.checked = b.value === save.daytime; });
 }
@@ -2395,6 +2399,7 @@ document.querySelectorAll('#settings [data-off]').forEach(b => b.addEventListene
 document.querySelectorAll('#settings [name=event]').forEach(b => b.addEventListener('change', () => { if (b.checked) { save.event = b.value; persist(); sfx.pop(); } }));
 for (const k of ['weather', 'daytime']) document.querySelectorAll(`#settings [name=${k}]`).forEach(b => b.addEventListener('change', () => { if (b.checked) { save[k] = b.value; persist(); sfx.pop(); } }));
 $('set-bubbles').addEventListener('change', e => { save.bubbles = e.target.checked; persist(); sfx.pop(); });
+$('set-mymsg').addEventListener('input', e => { save.mymsg = e.target.value.slice(0, 40); if (save.mymsg.trim()) save.bubbles = true; $('set-bubbles').checked = !!save.bubbles; persist(); });
 $('menu-settings').addEventListener('click', openSettings);
 $('btn-settings').addEventListener('click', openSettings);
 $('set-close').addEventListener('click', closeSettings);
